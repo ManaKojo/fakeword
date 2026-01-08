@@ -4,28 +4,216 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Trình soạn thảo giống Word</title>
-  <!-- Giữ nguyên phần CSS như trước -->
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f7f7fb;
+      color: #111;
+    }
+    .app {
+      max-width: 1000px;
+      margin: 20px auto;
+      padding: 0 16px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 8px;
+    }
+    button, select, input[type="color"], input[type="file"] {
+      padding: 6px 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .editor {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      margin-top: 12px;
+      min-height: 400px;
+      padding: 16px;
+      line-height: 1.6;
+      outline: none;
+    }
+    .status {
+      margin-top: 6px;
+      font-size: 13px;
+      color: #666;
+    }
+    .footer {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .primary {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+  </style>
 </head>
 <body>
   <div class="app">
     <div class="header">
-      <div class="title">Trình soạn thảo giống Word</div>
-      <div class="status" id="status">Đã sẵn sàng</div>
+      <div><strong>Trình soạn thảo giống Word</strong></div>
+      <div id="status" class="status">Đã sẵn sàng</div>
     </div>
 
-    <!-- Toolbar giữ nguyên -->
+    <div class="toolbar">
+      <button data-cmd="bold"><b>B</b></button>
+      <button data-cmd="italic"><i>I</i></button>
+      <button data-cmd="underline"><u>U</u></button>
+      <button data-cmd="strikeThrough">S</button>
 
+      <select id="fontName">
+        <option value="Arial" selected>Arial</option>
+        <option value="Times New Roman">Times New Roman</option>
+        <option value="Georgia">Georgia</option>
+        <option value="Verdana">Verdana</option>
+      </select>
+      <select id="fontSize">
+        <option value="2">12</option>
+        <option value="3" selected>14</option>
+        <option value="4">16</option>
+        <option value="5">18</option>
+        <option value="6">24</option>
+      </select>
+      <input type="color" id="foreColor" value="#111827" />
+      <input type="color" id="hiliteColor" value="#ffffff" />
+
+      <button data-cmd="justifyLeft">Trái</button>
+      <button data-cmd="justifyCenter">Giữa</button>
+      <button data-cmd="justifyRight">Phải</button>
+      <button data-cmd="justifyFull">Canh đều</button>
+
+      <button data-cmd="insertUnorderedList">• DS</button>
+      <button data-cmd="insertOrderedList">1. DS</button>
+      <select id="formatBlock">
+        <option value="p" selected>Đoạn</option>
+        <option value="h1">H1</option>
+        <option value="h2">H2</option>
+        <option value="h3">H3</option>
+      </select>
+
+      <button id="undo">Undo</button>
+      <button id="redo">Redo</button>
+      <button id="insertImage">Ảnh</button>
+      <button id="clear">Xóa định dạng</button>
+
+      <button id="downloadDocx" class="primary">Xuất .docx</button>
+    </div>
+
+    <!-- Khung soạn thảo trống -->
     <div id="editor" class="editor" contenteditable="true">
-      <!-- Bỏ phần Xin chào, để trống hoặc thêm hướng dẫn -->
-      <p>Bạn có thể gõ và định dạng văn bản như Word: <strong>đậm</strong>, <em>nghiêng</em>, <u>gạch chân</u>, đổi màu, nền chữ, căn lề, danh sách…</p>
-      <p>Nhấn “Xuất .docx” để tải về file Word, hoặc “Nhập file” để mở tài liệu có sẵn.</p>
+      <p><br></p>
     </div>
 
     <div id="wordCount" class="status">Số chữ: 0</div>
 
-    <!-- Footer giữ nguyên -->
+    <div class="footer">
+      <div>
+        <label for="uploadFile"><strong>Nhập file:</strong></label>
+        <input type="file" id="uploadFile" accept=".txt,.html,.docx" />
+      </div>
+      <div>
+        <button id="downloadHtml">Tải HTML</button>
+        <button id="downloadTxt">Tải TXT</button>
+      </div>
+    </div>
   </div>
 
-  <!-- Script giữ nguyên như bản đầy đủ trước -->
-</body>
-</html>
+  <!-- Thư viện xuất DOCX -->
+  <script src="https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.js"></script>
+  <!-- Thư viện đọc DOCX -->
+  <script src="https://cdn.jsdelivr.net/npm/mammoth/mammoth.browser.min.js"></script>
+
+  <script>
+    const editor = document.getElementById('editor');
+    const statusEl = document.getElementById('status');
+    const wordCountEl = document.getElementById('wordCount');
+    const setStatus = (msg) => statusEl.textContent = msg;
+
+    // Đếm chữ
+    function updateWordCount() {
+      const text = editor.innerText.trim();
+      const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+      wordCountEl.textContent = "Số chữ: " + words;
+    }
+    editor.addEventListener('input', updateWordCount);
+    updateWordCount();
+
+    // Các nút execCommand
+    document.querySelectorAll('button[data-cmd]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.execCommand(btn.dataset.cmd, false, null);
+        editor.focus();
+        updateWordCount();
+      });
+    });
+
+    document.getElementById('fontName').addEventListener('change', e => {
+      document.execCommand('fontName', false, e.target.value);
+    });
+    document.getElementById('fontSize').addEventListener('change', e => {
+      document.execCommand('fontSize', false, e.target.value);
+    });
+    document.getElementById('foreColor').addEventListener('input', e => {
+      document.execCommand('foreColor', false, e.target.value);
+    });
+    document.getElementById('hiliteColor').addEventListener('input', e => {
+      document.execCommand('hiliteColor', false, e.target.value);
+    });
+    document.getElementById('formatBlock').addEventListener('change', e => {
+      document.execCommand('formatBlock', false, e.target.value);
+    });
+
+    document.getElementById('undo').addEventListener('click', () => document.execCommand('undo'));
+    document.getElementById('redo').addEventListener('click', () => document.execCommand('redo'));
+    document.getElementById('insertImage').addEventListener('click', () => {
+      const url = prompt('Nhập URL ảnh:');
+      if (url) document.execCommand('insertImage', false, url);
+    });
+    document.getElementById('clear').addEventListener('click', () => document.execCommand('removeFormat'));
+
+    // Xuất DOCX
+    function exportDocx() {
+      const content = `<html><body>${editor.innerHTML}</body></html>`;
+      const blob = window.htmlDocx.asBlob(content);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'tai-lieu.docx';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      setStatus('Đã xuất .docx');
+    }
+    document.getElementById('downloadDocx').addEventListener('click', exportDocx);
+
+    // Tải HTML
+    document.getElementById('downloadHtml').addEventListener('click', () => {
+      const html = `<html><body>${editor.innerHTML}</body></html>`;
+      const blob = new Blob([html], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'tai-lieu.html';
+      a.click();
+    });
+
+    // Tải TXT
+    document.getElementById('downloadTxt').addEventListener('click', () => {
+      const text = editor.innerText;
+      const blob = new Blob([text], { type: 'text/plain' });
+      const a = document.createElement('a');

@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trình soạn thảo giống Word</title>
+  <style>
+    :root {
+      --bg: #f7f7fb;
+      --panel: #ffffff;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: var(--bg);
+      color: var(--text);
+    }
+    .app {
+      max-width: 1100px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .title {
+      font-weight: 700;
+      font-size: 18px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .group {
+      display: flex;
+      gap: 6px;
+      padding-right: 8px;
+      border-right: 1px solid var(--border);
+    }
+    .group:last-child { border-right: none; }
+    button, select, input[type="color"] {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    button:hover, select:hover { border-color: #cbd5e1; }
+    button.active {
+      background: #eef2ff;
+      border-color: #c7d2fe;
+      color: var(--primary);
+    }
+    .editor {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-top: 12px;
+      min-height: 600px;
+      padding: 24px;
+      line-height: 1.6;
+      outline: none;
+    }
+    .status {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .footer {
+      margin-top: 16px;
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .primary:hover { filter: brightness(1.05); }
+    @media (max-width: 640px) {
+      .group { border-right: none; padding-right: 0; }
+      .toolbar { gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="title">Trình soạn thảo giống Word</div>
+      <div class="status" id="status">Đã sẵn sàng</div>
+    </div>
+
+    <div class="toolbar" id="toolbar">
+      <div class="group">
+        <button data-cmd="bold"><strong>B</strong></button>
+        <button data-cmd="italic"><em>I</em></button>
+        <button data-cmd="underline"><u>U</u></button>
+        <button data-cmd="strikeThrough">S</button>
+      </div>
+
+      <div class="group">
+        <select id="fontName">
+          <option value="Arial" selected>Arial</option>
+          <option value="Times New Roman">Times New Roman</option>
+          <option value="Georgia">Georgia</option>
+          <option value="Verdana">Verdana</option>
+          <option value="Tahoma">Tahoma</option>
+          <option value="Courier New">Courier New</option>
+        </select>
+        <select id="fontSize">
+          <option value="2">12</option>
+          <option value="3" selected>14</option>
+          <option value="4">16</option>
+          <option value="5">18</option>
+          <option value="6">24</option>
+          <option value="7">32</option>
+        </select>
+        <input type="color" id="foreColor" title="Màu chữ" value="#111827" />
+        <input type="color" id="hiliteColor" title="Màu nền chữ" value="#ffffff" />
+      </div>
+
+      <div class="group">
+        <button data-cmd="justifyLeft">Trái</button>
+        <button data-cmd="justifyCenter">Giữa</button>
+        <button data-cmd="justifyRight">Phải</button>
+        <button data-cmd="justifyFull">Canh đều</button>
+      </div>
+
+      <div class="group">
+        <button data-cmd="insertUnorderedList">• Danh sách</button>
+        <button data-cmd="insertOrderedList">1. Danh sách</button>
+        <select id="formatBlock">
+          <option value="p" selected>Đoạn (p)</option>
+          <option value="h1">Tiêu đề 1</option>
+          <option value="h2">Tiêu đề 2</option>
+          <option value="h3">Tiêu đề 3</option>
+          <option value="blockquote">Trích dẫn</option>
+        </select>
+      </div>
+
+      <div class="group">
+        <button id="undo">Hoàn tác</button>
+        <button id="redo">Làm lại</button>
+        <button id="insertImage">Chèn ảnh</button>
+        <button id="clear">Xóa định dạng</button>
+      </div>
+
+      <div class="group">
+        <button id="downloadDocx" class="primary">Xuất .docx</button>
+      </div>
+    </div>
+
+    <div id="editor" class="editor" contenteditable="true">
+      <h1>Xin chào 15.Phạm 👋</h1>
+      <p>Bạn có thể gõ và định dạng văn bản như Word: <strong>đậm</strong>, <em>nghiêng</em>, <u>gạch chân</u>, đổi <span style="color:#2563eb">màu</span>, <span style="background:#fff3cd">nền chữ</span>, căn lề, danh sách…</p>
+      <p>Nhấn “Xuất .docx” để tải về file Word.</p>
+    </div>
+
+    <div class="footer">
+      <button id="downloadHtml">Tải HTML</button>
+      <button id="downloadTxt">Tải TXT</button>
+    </div>
+  </div>
+
+  <!-- Thư viện chuyển HTML -> DOCX (html-docx-js) -->
+  <script src="https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.js"></script>
+
+  <script>
+    // Trạng thái
+    const statusEl = document.getElementById('status');
+    const setStatus = (msg) => { statusEl.textContent = msg; };
+
+    // Editor
+    const editor = document.getElementById('editor');
+
+    // Kích hoạt chế độ chỉnh sửa phong phú
+    document.execCommand('styleWithCSS', false, true);
+
+    // Xử lý các nút command
+    document.querySelectorAll('button[data-cmd]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cmd = btn.getAttribute('data-cmd');
+        document.execCommand(cmd, false, null);
+        btn.classList.toggle('active', document.queryCommandState(cmd));
+        editor.focus();
+      });
+    });
+
+    // Font name
+    document.getElementById('fontName').addEventListener('change', (e) => {
+      document.execCommand('fontName', false, e.target.value);
+      editor.focus();
+    });
+
+    // Font size (HTML size 1–7)
+    document.getElementById('fontSize').addEventListener('change', (e) => {
+      document.execCommand('fontSize', false, e.target.value);
+      editor.focus();
+    });
+
+    // Màu chữ
+    document.getElementById('foreColor').addEventListener('input', (e) => {
+      document.execCommand('foreColor', false, e.target.value);
+      editor.focus();
+    });
+
+    // Màu nền chữ (hiliteColor có thể không hỗ trợ trên một số trình duyệt)
+    document.getElementById('hiliteColor').addEventListener('input', (e) => {
+      const ok = document.execCommand('hiliteColor', false, e.target.value);
+      if (!ok) {
+        // Fallback: dùng backgroundColor
+        document.execCommand('backColor', false, e.target.value);
+      }
+      editor.focus();
+    });
+
+    // Định dạng block (p, h1, h2, ...)
+    document.getElementById('formatBlock').addEventListener('change', (e) => {
+      const val = e.target.value;
+      document.execCommand('formatBlock', false, val === 'p' ? 'p' : val);
+      editor.focus();
+    });
+
+    // Undo/Redo
+    document.getElementById('undo').addEventListener('click', () => {
+      document.execCommand('undo');
+      editor.focus();
+    });
+    document.getElementById('redo').addEventListener('click', () => {
+      document.execCommand('redo');
+      editor.focus();
+    });
+
+    // Chèn ảnh (từ URL)
+    document.getElementById('insertImage').addEventListener('click', () => {
+      const url = prompt('Nhập URL ảnh:');
+      if (url) {
+        document.execCommand('insertImage', false, url);
+        editor.focus();
+      }
+    });
+
+    // Xóa định dạng
+    document.getElementById('clear').addEventListener('click', () => {
+      document.execCommand('removeFormat');
+      editor.focus();
+    });
+
+    // Tải HTML
+    document.getElementById('downloadHtml').addEventListener('click', () => {
+      const html = `
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Tài liệu</title></head>
+<body>${editor.innerHTML}</body>
+</html>`;
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'tai-lieu.html';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      setStatus('Đã tải HTML');
+    });
+
+    // Tải TXT (loại bỏ thẻ)
+    document.getElementById('downloadTxt').addEventListener('click', () => {
+      const text = editor.innerText;
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'tai-lieu.txt';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      setStatus('Đã tải TXT');
+    });
+
+    // Xuất DOCX
+    document.getElementById('downloadDocx').addEventListener('click', () => {
+      try {
+        // Lấy HTML hiện tại
+        const content = `
+          <html>
+            <head>
+              <meta charset="utf-8" />
+              <style>
+                body { font-family: Arial, sans-serif; line-height: 1.6; }
+                h1,h2,h3 { margin: 0 0 12px; }
+                p { margin: 0 0 10px; }
+              </style>
+            </head>
+            <body>${editor.innerHTML}</body>
+          </html>
+        `;
+        const blob = window.htmlDocx.asBlob(content, { orientation: 'portrait', margins: { top: 720, right: 720, bottom: 720, left: 720 } });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'tai-lieu.docx';
+        a.click();
+        URL.revokeObjectURL(a.href);
+        setStatus('Đã xuất .docx');
+      } catch (e) {
+        console.error(e);
+        alert('Xuất .docx thất bại. Hãy thử lại hoặc kiểm tra kết nối CDN.');
+        setStatus('Lỗi xuất .docx');
+      }
+    });
+
+    // Cập nhật trạng thái khi người dùng gõ
+    let typingTimer;
+    editor.addEventListener('input', () => {
+      setStatus('Đang chỉnh sửa…');
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(() => setStatus('Đã sẵn sàng'), 800);
+    });
+  </script>
+</body>
+</html>

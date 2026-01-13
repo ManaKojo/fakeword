@@ -71,13 +71,46 @@
 
   <div class="footer">
     <div>
+      <label><strong>Nhập file:</strong></label>
+      <input type="file" id="uploadFile" accept=".txt,.html,.docx" />
+    </div>
+    <div>
       <button id="downloadHtml">Tải HTML</button>
       <button id="downloadTxt">Tải TXT</button>
     </div>
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.js">// IMPORT FILE
+uploadFile.onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const ext = file.name.split('.').pop().toLowerCase();
+
+  // TXT
+  if (ext === 'txt') {
+    const text = await file.text();
+    editor.innerText = text;
+  }
+
+  // HTML
+  if (ext === 'html' || ext === 'htm') {
+    const text = await file.text();
+    editor.innerHTML = text;
+  }
+
+  // DOCX
+  if (ext === 'docx') {
+    const arrayBuffer = await file.arrayBuffer();
+    const result = await window.mammoth.convertToHtml({ arrayBuffer });
+    editor.innerHTML = result.value;
+  }
+
+  updateWordCount();
+  statusEl.textContent = 'Đã nhập file: ' + file.name;
+};
+</script>
 <script>
 const editor = document.getElementById('editor');
 const wordCountEl = document.getElementById('wordCount');
